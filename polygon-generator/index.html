@@ -64,26 +64,6 @@
                 flex: 1;
             }
 
-            .config-right {
-                width: 200px;
-            }
-
-            .visibility-controls {
-                border: 1px solid #ddd;
-                border-radius: 4px;
-                padding: 15px;
-                background-color: #f9f9f9;
-            }
-
-            .visibility-controls h4 {
-                margin: 0 0 10px 0;
-                font-size: 14px;
-            }
-
-            .visibility-group {
-                margin-bottom: 8px;
-            }
-
             .svg-container {
                 background: white;
                 padding: 20px;
@@ -238,7 +218,14 @@
                                 <input type="range" id="sizeSlider" min="50" max="300" value="150">
                                 <span id="sizeValue">150</span>px
                             </div>
+                            <div style="margin-top: 20px;">
+                                <button onclick="generatePolygon()">Generate</button>
+                                <button onclick="downloadSVG()">Download SVG</button>
+                                <button onclick="toggleLayerVisibility()">Toggle Layer View</button>
+                            </div>
 
+                        </div>
+                        <div class="config-right">
                             <div class="control-group">
                                 <label>Line Width:</label>
                                 <input type="range" id="lineWidthSlider" min="0.5" max="5" step="0.5" value="1">
@@ -251,48 +238,29 @@
                                 <span id="pointSizeValue">4</span>px
                             </div>
 
-                            <div style="margin-top: 20px;">
-                                <button onclick="generatePolygon()">Generate</button>
-                                <button onclick="downloadSVG()">Download SVG</button>
-                                <button onclick="toggleLayerVisibility()">Toggle Layer View</button>
-                            </div>
                         </div>
 
-                        <div class="config-right">
-                            <div class="visibility-controls">
-                                <h4>Visibility</h4>
 
-                                <div class="visibility-group">
-                                    <input type="checkbox" id="showPolygon" checked>
-                                    <label for="showPolygon">Show Polygon</label>
-                                </div>
-
-                                <div class="visibility-group">
-                                    <input type="checkbox" id="showPoints" checked>
-                                    <label for="showPoints">Show Points</label>
-                                </div>
-
-                                <div class="visibility-group">
-                                    <input type="checkbox" id="showPointNumbers" checked>
-                                    <label for="showPointNumbers">Show Numbers</label>
-                                </div>
-
-                                <div class="visibility-group">
-                                    <input type="checkbox" id="showLines" checked>
-                                    <label for="showLines">Show Lines</label>
-                                </div>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </div>
 
-            <div class="layer-controls">
-                <h4>Layer Controls:</h4>
-                <div id="layerList"></div>
-            </div>
-
             <div class="svg-container">
+                <div class="layer-controls">
+                    <h4>Layer Controls:</h4>
+                    <div style="margin-bottom: 10px;">
+                        <input type="checkbox" id="showPolygon" checked style="margin-left: 8px;">
+                        <label for="showPolygon" style="margin-right: 15px; font-size: 12px;">Show Polygon</label>
+                        <input type="checkbox" id="showPoints" checked style="margin-left: 8px;">
+                        <label for="showPoints" style="margin-right: 15px; font-size: 12px;">Show Points</label>
+                        <input type="checkbox" id="showPointNumbers" checked style="margin-left: 8px;">
+                        <label for="showPointNumbers" style="margin-right: 15px; font-size: 12px;">Show Numbers</label>
+                        <input type="checkbox" id="showLines" checked style="margin-left: 8px;">
+                        <label for="showLines" style="margin-right: 15px; font-size: 12px;">Show Lines</label>
+                    </div>
+                    <div id="layerList"></div>
+                </div>
+
                 <svg id="polygonSVG" width="800" height="700" viewBox="0 0 800 700">
                     <!-- SVG content will be generated here -->
                 </svg>
