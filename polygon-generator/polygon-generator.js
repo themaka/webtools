@@ -9,6 +9,24 @@ let pointNumbersVisible = true;
 let currentSides = 11;
 
 /**
+ * Toggle the configuration section visibility
+ */
+function toggleConfigSection() {
+    const content = document.getElementById('configContent');
+    const icon = document.querySelector('.collapse-icon');
+    
+    if (content.classList.contains('collapsed')) {
+        content.classList.remove('collapsed');
+        content.style.maxHeight = content.scrollHeight + 'px';
+        icon.classList.remove('collapsed');
+    } else {
+        content.classList.add('collapsed');
+        content.style.maxHeight = '0';
+        icon.classList.add('collapsed');
+    }
+}
+
+/**
  * Calculate polygon points based on center, radius, and number of sides
  */
 function calculatePolygonPoints(centerX, centerY, radius, sides = 11) {
@@ -160,7 +178,7 @@ function updateSides() {
 }
 
 /**
- * Update the layer control interface
+ * Update the layer control interface with organized point groups
  */
 function updateLayerList(lineCount, lineLabels = []) {
     const layerList = document.getElementById('layerList');
@@ -175,24 +193,117 @@ function updateLayerList(lineCount, lineLabels = []) {
     const pointsButtonText = pointsVisible ? 'Points Layer ✓' : 'Points Layer ✗';
     layerList.innerHTML += `<button class="${pointsButtonClass}" onclick="togglePointsVisibility()">${pointsButtonText}</button>`;
     
-    // Add line layers with clickable buttons
-    lineLabels.forEach((label, index) => {
-        const isVisible = lineVisibility[label] !== false;
-        const buttonClass = isVisible ? 'layer-button' : 'layer-button disabled';
-        const buttonText = isVisible ? `Line ${label} ✓` : `Line ${label} ✗`;
+    // Organize lines by starting point (for display) and count all lines per point (for controls)
+    const pointGroups = {};
+    const pointLineCounts = {};
+    
+    lineLabels.forEach(label => {
+        const [startPoint, endPoint] = label.split('-');
         
-        layerList.innerHTML += `<button class="${buttonClass}" onclick="toggleLineVisibility('${label}')">${buttonText}</button>`;
+        // Organize by starting point for display
+        if (!pointGroups[startPoint]) {
+            pointGroups[startPoint] = [];
+        }
+        pointGroups[startPoint].push(label);
+        
+        // Count all lines involving each point
+        [startPoint, endPoint].forEach(point => {
+            if (!pointLineCounts[point]) {
+                pointLineCounts[point] = 0;
+            }
+            pointLineCounts[point]++;
+        });
     });
     
-    layerList.innerHTML += `<div class="layer-item"><strong>Total: ${lineCount + 2} layers</strong></div>`;
+    // Create point groups
+    Object.keys(pointGroups).sort().forEach(pointNum => {
+        const lines = pointGroups[pointNum];
+        const totalLinesForPoint = pointLineCounts[pointNum] || 0;
+        const groupDiv = document.createElement('div');
+        groupDiv.className = 'point-group';
+        
+        // Group header with controls
+        const headerDiv = document.createElement('div');
+        headerDiv.className = 'point-group-header';
+        
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'point-group-title';
+        titleSpan.textContent = `Point ${pointNum}`;
+        
+        const controlsDiv = document.createElement('div');
+        controlsDiv.className = 'point-group-controls';
+        
+        const showAllBtn = document.createElement('button');
+        showAllBtn.textContent = `Show All ${totalLinesForPoint}`;
+        showAllBtn.onclick = () => togglePointGroupLines(pointNum, true);
+        
+        const hideAllBtn = document.createElement('button');
+        hideAllBtn.textContent = `Hide All ${totalLinesForPoint}`;
+        hideAllBtn.onclick = () => togglePointGroupLines(pointNum, false);
+        
+        controlsDiv.appendChild(showAllBtn);
+        controlsDiv.appendChild(hideAllBtn);
+        headerDiv.appendChild(titleSpan);
+        headerDiv.appendChild(controlsDiv);
+        
+        // Line buttons row
+        const lineRowDiv = document.createElement('div');
+        lineRowDiv.className = 'line-row';
+        
+        lines.forEach(label => {
+            const isVisible = lineVisibility[label] !== false;
+            const button = document.createElement('button');
+            button.className = isVisible ? 'layer-button' : 'layer-button disabled';
+            button.textContent = isVisible ? `${label} ✓` : `${label} ✗`;
+            button.onclick = () => toggleLineVisibility(label);
+            lineRowDiv.appendChild(button);
+        });
+        
+        groupDiv.appendChild(headerDiv);
+        groupDiv.appendChild(lineRowDiv);
+        layerList.appendChild(groupDiv);
+    });
     
-    // Add bulk controls
-    layerList.innerHTML += '<br><div style="margin-top: 10px;">';
-    layerList.innerHTML += '<button onclick="showAllLayers()" style="margin: 2px; padding: 4px 8px; font-size: 12px;">Show All Layers</button>';
-    layerList.innerHTML += '<button onclick="hideAllLayers()" style="margin: 2px; padding: 4px 8px; font-size: 12px;">Hide All Layers</button>';
-    layerList.innerHTML += '<button onclick="showAllLines()" style="margin: 2px; padding: 4px 8px; font-size: 12px;">Show All Lines</button>';
-    layerList.innerHTML += '<button onclick="hideAllLines()" style="margin: 2px; padding: 4px 8px; font-size: 12px;">Hide All Lines</button>';
-    layerList.innerHTML += '</div>';
+    // Add summary and bulk controls
+    const summaryDiv = document.createElement('div');
+    summaryDiv.innerHTML = `<div class="layer-item"><strong>Total: ${lineCount + 2} layers</strong></div>`;
+    layerList.appendChild(summaryDiv);
+    
+    const bulkControlsDiv = document.createElement('div');
+    bulkControlsDiv.style.marginTop = '10px';
+    bulkControlsDiv.innerHTML = `
+        <button onclick="showAllLayers()" style="margin: 2px; padding: 4px 8px; font-size: 12px;">Show All Layers</button>
+        <button onclick="hideAllLayers()" style="margin: 2px; padding: 4px 8px; font-size: 12px;">Hide All Layers</button>
+        <button onclick="showAllLines()" style="margin: 2px; padding: 4px 8px; font-size: 12px;">Show All Lines</button>
+        <button onclick="hideAllLines()" style="margin: 2px; padding: 4px 8px; font-size: 12px;">Hide All Lines</button>
+    `;
+    layerList.appendChild(bulkControlsDiv);
+}
+
+/**
+ * Toggle all lines for a specific point group
+ */
+function togglePointGroupLines(pointNum, show) {
+    Object.keys(lineVisibility).forEach(lineLabel => {
+        const [startPoint, endPoint] = lineLabel.split('-');
+        // Check if this line involves the specified point (either as start or end)
+        if (startPoint === pointNum || endPoint === pointNum) {
+            lineVisibility[lineLabel] = show;
+            const lineGroup = document.getElementById(`line-layer-${lineLabel}`);
+            if (lineGroup) {
+                const line = lineGroup.querySelector('line');
+                if (show) {
+                    const baseOpacity = currentLayerView ? '0.3' : '0.7';
+                    line.setAttribute('opacity', baseOpacity);
+                    line.setAttribute('display', 'block');
+                } else {
+                    line.setAttribute('opacity', '0');
+                    line.setAttribute('display', 'none');
+                }
+            }
+        }
+    });
+    updateLayerList(Object.keys(lineVisibility).length, Object.keys(lineVisibility));
 }
 
 // Layer visibility toggle functions
@@ -331,6 +442,10 @@ function updateSliderValues() {
 
 // Event listeners for real-time updates
 document.addEventListener('DOMContentLoaded', function() {
+    // Initialize configuration section as expanded
+    const configContent = document.getElementById('configContent');
+    configContent.style.maxHeight = configContent.scrollHeight + 'px';
+    
     document.getElementById('sizeSlider').addEventListener('input', generatePolygon);
     document.getElementById('lineWidthSlider').addEventListener('input', generatePolygon);
     document.getElementById('pointSizeSlider').addEventListener('input', generatePolygon);
